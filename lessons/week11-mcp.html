@@ -22,12 +22,24 @@
 </header><main class="lesson panel-closed" id="lesson" data-colab="https://colab.research.google.com/github/zmomani/ComputingSystemsDS-AI/blob/main/notebooks/week11-mcp.ipynb" data-codespaces="https://codespaces.new/zmomani/ComputingSystemsDS-AI?quickstart=1" data-guide="https://github.com/zmomani/ComputingSystemsDS-AI/blob/main/CODESPACES.md"><article class="lesson-content" id="lesson-content"><div class="lesson-head"><div class="eyebrow">Week 11 · ILO K2, P2</div><h1>Model Context Protocol (MCP)</h1>
 <p class="lesson-intro"><b>Topics:</b> MCP architecture, resources, tools, prompts, building MCP servers<br><b>Project milestone:</b> Expose agent tools as MCP servers (at least 2), add error handling and retries. Checkpoint 2: demo with peer feedback</p></div>
 <div class="colab-bar"><a class="btn colab" href="https://colab.research.google.com/github/zmomani/ComputingSystemsDS-AI/blob/main/notebooks/week11-mcp.ipynb" target="_blank" rel="noopener"><span class="colab-logo">CO</span> Open this week's notebook in Colab</a><span class="muted small">All of this lesson's code, ready to run, with its installs in the first cell.</span></div>
-<div class="sim-strip"><div class="sim-strip-head">Animations for this week — open them in the panel</div><div class="sim-strip-items"><button class="sim-chip" data-display="mcp"><span class="sim-chip-kind">MCP</span>▶ Display: MCP message flow</button><button class="sim-chip" data-display="react-loop"><span class="sim-chip-kind">Agents</span>▶ Display: ReAct agent loop</button></div></div>
-<details class="contents"><summary>Contents (9 sections)</summary><ol><li><a href="#introduction">Introduction</a></li><li><a href="#what-is-mcp">What is MCP?</a></li><li><a href="#mcp-architecture">MCP Architecture</a></li><li><a href="#how-mcp-works">How MCP Works</a></li><li><a href="#implementation-examples">Implementation Examples</a></li><li><a href="#benefits-of-mcp">Benefits of MCP</a></li><li><a href="#use-cases">Use Cases</a></li><li><a href="#success-stories">Success Stories</a></li><li><a href="#getting-started">Getting Started</a></li></ol></details>
+<div class="sim-strip"><div class="sim-strip-head">Animations for this week — open them in the panel</div><div class="sim-strip-items"><button class="sim-chip" data-display="mcp-adapters"><span class="sim-chip-kind">MCP</span>▶ Display: Why a standard? N × M vs N + M</button><button class="sim-chip" data-display="mcp"><span class="sim-chip-kind">MCP</span>▶ Display: MCP message flow</button><button class="sim-chip" data-display="react-loop"><span class="sim-chip-kind">Agents</span>▶ Display: ReAct agent loop</button></div></div>
+<details class="contents"><summary>Contents (12 sections)</summary><ol><li><a href="#introduction-laylas-drawer-of-adapters">Introduction: Layla's drawer of adapters</a></li><li><a href="#what-is-mcp">What is MCP?</a></li><li><a href="#mcp-architecture-the-cast-of-the-story">MCP Architecture: the cast of the story</a></li><li><a href="#how-mcp-works-one-questions-journey">How MCP Works: one question's journey</a></li><li><a href="#implementation-examples-layla-builds-her-first-server">Implementation Examples: Layla builds her first server</a></li><li><a href="#benefits-of-mcp">Benefits of MCP</a></li><li><a href="#what-mcp-is-not">What MCP is not</a></li><li><a href="#safety-notes">Safety notes</a></li><li><a href="#use-cases">Use Cases</a></li><li><a href="#success-stories">Success Stories</a></li><li><a href="#the-story-in-six-sentences">The story in six sentences</a></li><li><a href="#getting-started">Getting Started</a></li></ol></details>
 <blockquote>
-<p>Visual Guide to MCP. Level: Intermediate · ~25 min.</p></blockquote>
-<h2 id="introduction">Introduction</h2>
-<p>The Model Context Protocol is changing how AI assistants connect to data sources and tools. <strong>Think of it as a USB-C for AI</strong>: just as USB-C gives devices one standard way to connect, MCP gives AI systems one standard way to connect to data — a universal connector that standardizes integration.</p>
+<p>Visual Guide to MCP. Level: Intermediate · ~35 min. This lesson is told as one story: a student's agent meets the outside world, and a standard plug saves her from a drawer full of adapters.</p></blockquote>
+<h2 id="introduction-laylas-drawer-of-adapters">Introduction: Layla's drawer of adapters</h2>
+<p>Layla is a student in this course. By Week 10 her research assistant works: it reasons in a ReAct loop (Week 9) and its agents cooperate (Week 10). Its tools are ordinary Python functions that live inside her own program, registered in a dictionary such as <code>known_actions</code>. Inside her program, everything is fine.</p>
+<p>Then three things happen in one week.</p>
+<ol>
+<li><strong>Her teammate Omar</strong> built his part with a different framework. He wants her paper-search tool, but her function is wired into <em>her</em> agent loop. He has to rewrite it for his.</li>
+<li><strong>She wants to try the same tools from a desktop AI application.</strong> That application has its own way of describing tools. She rewrites them again.</li>
+<li><strong>The department's enrolment database</strong> sits on another machine and is maintained by someone else. Every assistant that wants to use it needs its own custom connector.</li>
+</ol>
+<p>Layla now has a drawer full of adapters, like the drawer of old phone chargers that every home used to have. Each adapter works with exactly one pair of things.</p>
+<p>The Model Context Protocol is the answer to that drawer. <strong>Think of it as a USB-C for AI</strong>: just as USB-C gives devices one standard way to connect, MCP gives AI applications one standard way to connect to tools and data — a universal connector that standardizes integration.</p>
+<figure class="fig"><img loading="lazy" src="https://substackcdn.com/image/fetch/f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F27cf6f35-1b2e-4f4f-8b3d-e5ad3be948fb_1184x1100.gif" alt="An AI application in the centre, connected by lines labelled MCP to a database, GitHub, Gmail, the local filesystem, Slack and web APIs"><figcaption>Visual guide to MCP: one AI application, six kinds of source, the same connector on every line. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original hosted on Substack.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> The AI application sits in the centre, and six different things surround it: a database, GitHub, Gmail, the local filesystem, Slack and web APIs. Every line carries the same label, <em>MCP</em>. That repetition is the whole idea. The sources are different, but the way of plugging them in is the same.</p></blockquote>
 <h3 id="why-mcp-matters">Why MCP matters</h3>
 <ul>
 <li>Standardizes how AI models connect to data sources.</li>
@@ -36,42 +48,112 @@
 <li>Simplifies building AI applications with added capabilities.</li>
 <li>Gives flexibility to switch between LLM providers.</li>
 </ul>
+<h3 id="counting-the-drawer">Counting the drawer</h3>
+<p>How bad is the drawer? Count it.</p>
+<p><strong>Rule.</strong> With <em>N</em> AI applications and <em>M</em> tools or data sources, custom integration needs one adapter per pair, so up to <em>N</em> × <em>M</em> adapters. With a shared protocol, each application implements the client side once and each source implements the server side once, so <em>N</em> + <em>M</em> implementations.</p>
+<p><strong>Substitute.</strong> Layla's group has <em>N</em> = 3 applications (her agent, Omar's agent and a desktop assistant) and <em>M</em> = 4 sources (papers, files, the enrolment database and GitHub).</p>
+<ul>
+<li>Custom adapters: 3 × 4 = <strong>12</strong></li>
+<li>With MCP: 3 + 4 = <strong>7</strong></li>
+</ul>
+<p>When a fifth source arrives, the custom count grows by 3 (one adapter per application), and the MCP count grows by 1. Try other values in the animation: move the two sliders, then press the button to switch between the two worlds.</p>
+<div class="sim-inline"><button class="sim-chip" data-display="mcp-adapters"><span class="sim-chip-kind">MCP</span>▶ Display: Why a standard? N × M vs N + M</button></div>
+
 <h2 id="what-is-mcp">What is MCP?</h2>
 <p>MCP is an open standard introduced by Anthropic in November 2024 for connecting AI applications with external tools, data sources, and systems. Messages are JSON-RPC 2.0, carried over <strong>stdio</strong> (the client launches the server as a subprocess) or <strong>Streamable HTTP</strong> (the earlier HTTP+SSE transport is legacy). It addresses a core problem: AI models are isolated from data trapped in silos and legacy systems, and every new integration needs custom work.</p>
-<p><strong>Key characteristics</strong>
-- <strong>Secure</strong> — access stays within your own security boundaries.
-- <strong>Open</strong> — a community-driven, open-source standard anyone can contribute to.
-- <strong>Interoperable</strong> — works across different LLM providers.
-- <strong>Extensible</strong> — adapts to many kinds of data sources.</p>
-<h2 id="mcp-architecture">MCP Architecture</h2>
-<p>MCP uses a <strong>client–server</strong> design with three components.</p>
+<p>In Layla's story, this means she writes each tool <strong>once</strong>, as an MCP server. Her agent, Omar's agent and the desktop assistant can then all use it, because each of them speaks MCP on the client side.</p>
+<blockquote>
+<p><strong>A note on dates.</strong> MCP began at Anthropic, but it is no longer one company's project. In December 2025 it was donated to the Agentic AI Foundation, which is part of the Linux Foundation, and it is supported by AI applications from several vendors. For you, this means that a server you write is not tied to one model or one product.</p></blockquote>
+<p><strong>Key characteristics</strong></p>
+<ul>
+<li><strong>Secure</strong> — access stays within your own security boundaries.</li>
+<li><strong>Open</strong> — a community-driven, open-source standard anyone can contribute to.</li>
+<li><strong>Interoperable</strong> — works across different LLM providers.</li>
+<li><strong>Extensible</strong> — adapts to many kinds of data sources.</li>
+</ul>
+<h2 id="mcp-architecture-the-cast-of-the-story">MCP Architecture: the cast of the story</h2>
+<p>MCP uses a <strong>client–server</strong> design with three components. It helps to think of them as three characters.</p>
 <table>
 <thead>
 <tr>
 <th>Component</th>
 <th>Role</th>
+<th>In Layla's story</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>MCP Host</strong></td>
 <td>Applications such as Claude Desktop, IDEs, or other AI-powered tools that want data through MCP. The host is where the user interacts.</td>
+<td>Her research assistant: the program that holds the LLM and talks to the user. In Week 9 terms, the host is the harness.</td>
 </tr>
 <tr>
 <td><strong>MCP Client</strong></td>
 <td>Maintains a <strong>1:1 connection</strong> with each server and manages the protocol communication between host and server.</td>
+<td>A small connector inside the host, one for each server. It is an interpreter who speaks MCP to exactly one server.</td>
 </tr>
 <tr>
 <td><strong>MCP Server</strong></td>
 <td>Lightweight programs that each expose specific capabilities — <strong>tools</strong> (functions the model can call), <strong>resources</strong> (data the host can read) and <strong>prompts</strong> (reusable templates) — and connect to the actual data sources and tools.</td>
+<td>Her paper-search tool, repackaged as a separate small program. The enrolment database gets its own server, written once by whoever maintains it.</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Data sources</strong>
-- <strong>Local data sources</strong> — files, databases, and services on your computer. MCP servers can access them without sending the data to external services.
-- <strong>Remote services</strong> — external systems reached over the internet through APIs, e.g. GitHub, Slack, weather services.</p>
+<figure class="fig wide"><img loading="lazy" src="https://miro.medium.com/v2/resize:fit:1008/1*QA1gtUEdW3DRwCs8EBuR-A.png" alt="A box labelled Your Computer containing a host with MCP client connected by the MCP protocol to MCP servers A, B and C. Servers A and B reach local data sources A and B. Server C reaches remote service C on the internet through web APIs"><figcaption>Overview of MCP connectivity: one host, three servers, and the edge of your computer. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original hosted on Medium.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> Look at the large box labelled <em>Your Computer</em>. The host and all three servers are inside it. Servers A and B read local data sources that are also inside the box, so that data never leaves the machine. Only server C reaches outside: it calls a remote service on the internet through that service's web API. The host never touches a data source directly. It always goes through a server.</p></blockquote>
+<figure class="fig wide"><img loading="lazy" src="https://images.ctfassets.net/xqb1f63q68s1/6R2RtSw84mTFLKfYBPpqNQ/f1ef779c252dde2997f6cc1ab92fa794/MCP_general_architecture-min.png" alt="MCP architecture: a host with MCP client on the left, joined by three MCP protocol links to MCP servers A, B and C, which connect to local data sources A and B and, through web APIs, to remote service C"><figcaption>General MCP architecture: the same structure, redrawn. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original: Descope.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> This is the previous picture drawn by a different author, and that is useful. Count the links labelled <em>MCP Protocol</em>: there are three, one per server. This is the 1:1 rule from the table. Test yourself: cover the labels and name each part. Which box would Layla's paper-search tool be? Which one is the enrolment database?</p></blockquote>
+<figure class="fig"><img loading="lazy" src="https://substackcdn.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4d25a162-5cc0-42cb-a7d9-a63a3210279a_1086x1280.gif" alt="Top half: an MCP host containing Claude Desktop, an IDE and AI tools, with three MCP clients each linked to one MCP server, which reach the local filesystem, a database and web APIs on the internet. Bottom half, key components: an MCP client with notification and sampling, transport layers in the middle, and an MCP server with tools, resources and prompts"><figcaption>Animated view of MCP data flow and its key components. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original: Daily Dose of Data Science.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> The top half repeats the cast: a host that can be Claude Desktop, an IDE or another AI tool, then one client for each server, then the things the servers reach (the local filesystem, a database, web APIs). The bottom half, <em>Key Components</em>, adds new information. Between client and server sits the <strong>transport layer</strong> (stdio or Streamable HTTP). Under the server are its three offerings: <strong>tools, resources and prompts</strong>. Under the client are <strong>notifications</strong> (one-way messages that expect no reply) and <strong>sampling</strong> (a server may ask the host's model to write some text for it).</p></blockquote>
+<p>The three server offerings differ in who decides to use them:</p>
+<table>
+<thead>
+<tr>
+<th>Primitive</th>
+<th>What it is</th>
+<th>Who decides to use it</th>
+<th>Example in Layla's project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tool</strong></td>
+<td>A function that does something or fetches something</td>
+<td>The <strong>model</strong></td>
+<td><code>search_papers(query)</code></td>
+</tr>
+<tr>
+<td><strong>Resource</strong></td>
+<td>Data that can be read, similar to a file or a GET endpoint</td>
+<td>The <strong>application</strong></td>
+<td>The text of the course syllabus</td>
+</tr>
+<tr>
+<td><strong>Prompt</strong></td>
+<td>A reusable template</td>
+<td>The <strong>user</strong></td>
+<td>A "summarise this paper" template chosen from a menu</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Data sources</strong></p>
+<ul>
+<li><strong>Local data sources</strong> — files, databases, and services on your computer. MCP servers can access them without sending the data to external services.</li>
+<li><strong>Remote services</strong> — external systems reached over the internet through APIs, e.g. GitHub, Slack, weather services.</li>
+</ul>
 <p>The design is modular, and sensitive data stays within your security boundaries.</p>
-<h2 id="how-mcp-works">How MCP Works</h2>
+<h2 id="how-mcp-works-one-questions-journey">How MCP Works: one question's journey</h2>
+<p>A user types a question into Layla's assistant: <em>"How many students are enrolled in 606363?"</em> The model cannot know this from its training. Follow the question through six steps.</p>
+<figure class="fig wide"><img loading="lazy" src="https://miro.medium.com/v2/resize:fit:1400/1*oDkGe-hY--K6CY2JDmnXBA.png" alt="A client environment containing an AI application hub, the MCP client, linked by the MCP protocol to three nodes: a computation node, MCP server A, with compute resources; a storage node, MCP server B, with a knowledge base; and an integration node, MCP server C, which reaches external services on an external network through an API"><figcaption>MCP workflow: how the components interact. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original hosted on Medium.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> This author uses different names for the same cast. The <em>AI Application Hub</em> is the host with its clients. The three <em>nodes</em> are three servers with different jobs: one runs computations, one stores knowledge, and one integrates external services through an API. The enrolment question travels along one of the <em>MCP Protocol</em> arrows to the server that can answer it, and the answer comes back the same way. The box labelled <em>Client Environment</em> marks what runs on your side; only the integration node reaches the external network.</p></blockquote>
 <ol>
 <li><strong>User query</strong> — the user asks an AI assistant a question through an MCP host such as Claude Desktop.</li>
 <li><strong>AI determines context needs</strong> — the model recognizes it needs more information and identifies which servers may have it.</li>
@@ -80,28 +162,100 @@
 <li><strong>Response aggregation</strong> — the client collects and formats the responses from all servers and passes them to the model.</li>
 <li><strong>AI response generation</strong> — the model uses the added context to produce a more informed, accurate answer.</li>
 </ol>
-<p><strong>Key protocol features</strong>
-- <strong>Server discovery</strong> — hosts can find which servers are available and what they can do.
-- <strong>Standardized schema</strong> — all exchanged data follows a consistent format models can parse.
-- <strong>Request/response pattern</strong> — requests use structured parameters and return structured values.
-- <strong>Access controls</strong> — built-in authentication and authorization protect data sources.</p>
-<h2 id="implementation-examples">Implementation Examples</h2>
+<p>For Layla's question, the six steps read like this. The user asks (1). The model sees a tool named <code>query_db</code> in its tool list and decides to call it (2). The host passes the call to the database server through that server's client (3). The server runs a SQL query and gets <code>42</code> (4). The result returns to the host and is added to the conversation (5). The model answers, "42 students are enrolled in 606363" (6).</p>
+<blockquote>
+<p><strong>A precise reading of step 2.</strong> The model does not search for servers. Before the question arrives, the host has already asked every connected server for its list of tools and placed that list in front of the model. The model simply picks a tool from the list, exactly as it picked an Action in Week 9.</p></blockquote>
+<figure class="fig wide"><img loading="lazy" src="https://d1lamhf6l6yk6d.cloudfront.net/uploads/2025/03/250319-Example-MCP-x2000.png" alt="Example MCP workflow: a prompt asking to send an email goes to MCP clients Cursor, Claude Desktop or another client. The agent selects the Resend MCP server and its send_email tool, and the server calls send_email on the Resend service"><figcaption>An example MCP workflow: one server, several hosts. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original: a16z Infra.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> The prompt on the left asks for an email to be sent. Three different applications could receive it: Cursor, Claude Desktop, or any other MCP client. All of them reach the <em>same</em> server, which offers one tool, <code>send_email</code>, and that server calls the real email service. This is Omar's problem solved: one server, written once, used by every host. Notice also that this tool does not just read data. It acts in the world, and a sent email cannot be unsent. Tools like this are where a host should ask the user for permission first.</p></blockquote>
+<p><strong>Key protocol features</strong></p>
+<ul>
+<li><strong>Server discovery</strong> — hosts can find which servers are available and what they can do.</li>
+<li><strong>Standardized schema</strong> — all exchanged data follows a consistent format models can parse.</li>
+<li><strong>Request/response pattern</strong> — requests use structured parameters and return structured values.</li>
+<li><strong>Access controls</strong> — built-in authentication and authorization protect data sources.</li>
+</ul>
+<h3 id="on-the-wire-walking-through-the-mcp-message-flow-animation">On the wire: walking through the <em>MCP message flow</em> animation</h3>
+<p>The six steps describe the journey in words. The animation shows the actual messages. It builds one JSON-RPC message at a time between four lanes: the <strong>user</strong>, the <strong>host app</strong> (the LLM plus the MCP client), the <strong>MCP server</strong> and the <strong>external system</strong> (a database, API or files). It uses the same enrolment question. Its thirteen messages fall into five phases.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Messages</th>
+<th>What happens</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Handshake</td>
+<td>1–3</td>
+<td>The client opens a transport (<strong>stdio</strong> for a local process, <strong>Streamable HTTP</strong> for a remote one) and sends <code>initialize</code>. The server replies with its capabilities, and a notification confirms the session is ready.</td>
+<td>Set-up, before step 1</td>
+</tr>
+<tr>
+<td>2. Discovery</td>
+<td>4–5</td>
+<td>The client sends <code>tools/list</code>. Each tool comes back with a JSON Schema describing its arguments, so the host learns what exists at run time.</td>
+<td>Server discovery, standardized schema</td>
+</tr>
+<tr>
+<td>3. Model decision</td>
+<td>6–8</td>
+<td>The user asks the question, the LLM chooses <code>query_db</code> and fills in its arguments, and the host forwards a <code>tools/call</code> request.</td>
+<td>Steps 1–3</td>
+</tr>
+<tr>
+<td>4. Execution</td>
+<td>9–10</td>
+<td>The server runs the real operation (a SQL query) and gets the data back.</td>
+<td>Step 4</td>
+</tr>
+<tr>
+<td>5. Result and answer</td>
+<td>11–13</td>
+<td>The server returns the result as MCP <code>content</code>, the LLM reads it and composes the final answer, and the host shows it to the user.</td>
+<td>Steps 5–6</td>
+</tr>
+</tbody>
+</table>
+<p>Four things are worth watching for while you step through it:</p>
+<ol>
+<li><strong>Requests and responses are paired.</strong> A request carries an <code>id</code> and the response repeats it. A notification has no <code>id</code> and expects no reply.</li>
+<li><strong>The LLM never talks to the server directly.</strong> The host sits in the middle, which is where validation, permissions and logging belong.</li>
+<li><strong>Errors travel inside the result.</strong> A failed call is reported with <code>isError: true</code>, so the model can read the error and try again.</li>
+<li><strong>The tool result is the Observation of Week 9.</strong> The ReAct loop (Thought, Action, Observation) is still running: the <code>tools/call</code> request is the Action, and the returned <code>content</code> is the Observation. MCP standardises how the Action is described and how the Observation is returned.</li>
+</ol>
+<p>In total, the example uses two model calls and one tool call.</p>
+<div class="sim-inline"><button class="sim-chip" data-display="mcp"><span class="sim-chip-kind">MCP</span>▶ Display: MCP message flow</button></div>
+
+<h2 id="implementation-examples-layla-builds-her-first-server">Implementation Examples: Layla builds her first server</h2>
+<figure class="fig wide"><img loading="lazy" src="https://miro.medium.com/v2/resize:fit:1400/1*ezJW7M91tVIwf2SYPqJUzA.png" alt="MCP agent component diagram: an enterprise AI agent with three layers. Core components: a context manager, a reasoning engine with task decomposition and chain-of-thought, and a state manager. A tool integration framework: a tool registry with tool definitions and parameter schemas, and tool execution with parameter extraction and result interpretation. Agent implementation: domain-specific components and enterprise integration. External systems are on the left and foundation models on the right"><figcaption>Where MCP sits inside a complete agent. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original hosted on Medium.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> This diagram shows a whole agent, not only the protocol, and its layer names belong to its author. Find the blue middle layer, <em>Tool Integration Framework</em>. That is where MCP lives. The <strong>Tool Registry</strong> (tool definitions, parameter schemas) is what <code>tools/list</code> fills in during discovery. <strong>Tool Execution</strong> (parameter extraction, result interpretation) is what happens around <code>tools/call</code>. The green layer above it is the reasoning you met in Weeks 9 and 10 (task decomposition, chain-of-thought). The foundation model on the right and the external systems on the left never meet directly; the agent stands between them.</p></blockquote>
 <h3 id="example-1-accessing-local-files">Example 1: Accessing local files</h3>
-<p><em>Scenario:</em> a user asks Claude to analyze a spreadsheet on their local machine.
-1. Claude recognizes it needs local files.
-2. The host queries the Local Files MCP server.
-3. The server opens the file <strong>with the user's permission</strong>.
-4. Claude receives the file content in a standard format.
-5. Claude analyzes the data and responds.</p>
+<p><em>Scenario:</em> a user asks Claude to analyze a spreadsheet on their local machine.</p>
+<ol>
+<li>Claude recognizes it needs local files.</li>
+<li>The host queries the Local Files MCP server.</li>
+<li>The server opens the file <strong>with the user's permission</strong>.</li>
+<li>Claude receives the file content in a standard format.</li>
+<li>Claude analyzes the data and responds.</li>
+</ol>
 <h3 id="example-2-integrating-with-github">Example 2: Integrating with GitHub</h3>
-<p><em>Scenario:</em> a developer asks an AI coding assistant to explain recent changes in a GitHub repository.
-1. The AI recognizes it needs GitHub data.
-2. The host connects to the GitHub MCP server.
-3. The server authenticates with GitHub and retrieves the commit history.
-4. The AI receives the repository data in a formatted structure.
-5. The AI analyzes the changes and explains them.</p>
+<p><em>Scenario:</em> a developer asks an AI coding assistant to explain recent changes in a GitHub repository.</p>
+<ol>
+<li>The AI recognizes it needs GitHub data.</li>
+<li>The host connects to the GitHub MCP server.</li>
+<li>The server authenticates with GitHub and retrieves the commit history.</li>
+<li>The AI receives the repository data in a formatted structure.</li>
+<li>The AI analyzes the changes and explains them.</li>
+</ol>
+<p>Both examples follow the six steps. Only the server changes: in Example 1 the data stays on the user's machine, and in Example 2 the server holds the GitHub credentials and reaches a remote service.</p>
 <h3 id="sample-mcp-server-implementation-python">Sample MCP server implementation (Python)</h3>
-<p>Using the official <code>mcp</code> Python SDK (<code>pip install "mcp[cli]"</code>). The tool's input schema is generated from the function signature and docstring; the <strong>Test code</strong> section adds a matching client.</p>
+<p>Now Layla writes her own. Using the official <code>mcp</code> Python SDK (<code>pip install "mcp[cli]"</code>), a server is a short file. The tool's input schema is generated from the function signature and docstring; the <strong>Test code</strong> section adds a matching client.</p>
 <div class="where-note"><div class="where-head">Where does this code run — and why?</div><p><b>▶ Try it</b> examples run inside this page, in your web browser — good for quick experiments with plain Python, NumPy, pandas, scikit-learn and matplotlib. From here on the examples need more:</p><ul><li><b>Everything else → Google Colab.</b> PyTorch, Transformers, LangChain and LangGraph need a full Python installation and large libraries, which a web page does not have. <b>▶ Run in Colab</b> opens this week's notebook in Google Colab, at the cell that holds the example. The notebook contains all of the lesson's code in order, and its first cell installs what is missing. Sign in with a Google account and run the cells from the top, because later examples reuse earlier ones.</li><li><b>API keys.</b> LangChain, OpenAI and agent examples call services on the internet with your own key. In Colab, add it once in the 🔑 <b>Secrets</b> panel (left bar) and switch on <i>Notebook access</i> — never type a key into your code.</li><li><b>Exception — programs that keep running.</b> Web apps and local servers (Django, Streamlit, Ollama, MCP servers, Playwright) are files and programs, not notebook steps. Those examples have <b>💻 Open in Codespaces</b>, a free cloud computer with a terminal, already set up for this course (<a href="https://github.com/zmomani/ComputingSystemsDS-AI/blob/main/CODESPACES.md" target="_blank" rel="noopener">guide</a>).</li></ul></div><div class="runnable local"><span class="local-btns"><a class="try vscode-try" href="https://codespaces.new/zmomani/ComputingSystemsDS-AI?quickstart=1" target="_blank" rel="noopener" title="A program that keeps running: opens a free cloud computer with a terminal, set up for this course">💻 Open in Codespaces</a><button class="try local" data-run="0" data-target="vscode" data-needs="an MCP server" title="Needs an MCP server — opens in the editor">✎ Editor</button></span><button class="copy">Copy</button><textarea class="src" hidden>from mcp.server import MCPServer   # mcp 1.x: from mcp.server.fastmcp import FastMCP as MCPServer
 
 # Create a simple MCP server
@@ -137,7 +291,26 @@ def read_file(path: str) -&gt; str:
 # Start the server (stdio transport by default)
 if __name__ == &quot;__main__&quot;:
     mcp.run()</code></pre></div>
+<p>Read the file as three moves, and connect each one to the animation:</p>
+<ol>
+<li><strong>Name the server.</strong> <code>MCPServer("FileReader", ...)</code> is what the server reports about itself in the handshake.</li>
+<li><strong>Mark a function as a tool.</strong> The decorator <code>@mcp.tool()</code> registers <code>read_file</code>. Its type hint <code>path: str</code> becomes the JSON Schema, and its docstring becomes the description. Both are what the client receives in the Discovery phase, and the description is all the model knows about the tool, so write it carefully.</li>
+<li><strong>Run.</strong> <code>mcp.run()</code> waits for JSON-RPC messages on stdio.</li>
+</ol>
+<p>Compare this with Week 9. There, the tool lived in a dictionary inside the agent. Here, the same kind of function lives in its own program, and any MCP host can use it. The function did not become smarter. It became reachable.</p>
+<figure class="fig wide"><img loading="lazy" src="https://miro.medium.com/v2/resize:fit:2000/1*_yD2Ffc90NB2S9DnPQfB5A.png" alt="MCP with Claude Desktop: a user talks to Claude Desktop, the AI assistant interface, which sends MCP requests to and receives MCP responses from an MCP runtime, a local tool execution environment with file access, web search and code execution, which reaches external resources: local files, the internet and APIs"><figcaption>MCP with Claude Desktop. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original: Cobus Greyling.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> Read it as a loop: the user talks to Claude Desktop (the host), the host sends an <em>MCP Request</em> to tools that run locally, the tools reach external resources (local files, the internet, APIs), and an <em>MCP Response</em> returns. The three small boxes (file access, web search, code execution) are three servers. Layla's <code>FileReader</code> would be a fourth box.</p></blockquote>
+<p>A host must be told which servers to start. Claude Desktop reads a configuration file that names each server and the command that launches it. For Layla's server, the entry has this shape:</p>
+<div class="codeblock"><button class="copy">Copy</button><pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;file-reader&quot;: { &quot;command&quot;: &quot;python&quot;, &quot;args&quot;: [&quot;server.py&quot;] }
+  }
+}</code></pre></div>
+<p>The host starts <code>server.py</code> as a subprocess and talks to it over stdio. This is the handshake of the animation, seen from the outside.</p>
 <h3 id="available-servers">Available servers</h3>
+<p>Layla does not have to write everything herself. Many servers already exist.</p>
 <table>
 <thead>
 <tr>
@@ -181,27 +354,85 @@ if __name__ == &quot;__main__&quot;:
 </tbody>
 </table>
 <h2 id="benefits-of-mcp">Benefits of MCP</h2>
-<p><strong>For developers</strong>
-- Simplified integration — one protocol works with multiple AI models.
-- Modularity — components can be built and maintained independently.
-- Interoperability — switch between LLM providers.
-- Reusable components — existing MCP servers can be reused.
-- Built-in security patterns — security practices are part of the design.</p>
-<p><strong>For organizations</strong>
-- Data security — sensitive data stays within your security boundaries.
-- Productivity — AI tools can reach internal systems.
-- Control — governance over data access is maintained.
-- Future-proofing — adopt new AI models without rewiring integrations.
-- Cost efficiency — lower integration-maintenance costs.</p>
-<p><strong>For end users</strong>
-- Smarter responses — the AI fetches the information it needs, making answers more accurate and relevant.
-- Enhanced privacy — sensitive data can stay on local devices while remaining available to the assistant.
-- More capabilities — the AI handles more complex tasks by retrieving the right information at the right time.</p>
-<p><strong>Long-term vision</strong>
-- A universal layer connecting AI models to many kinds of data sources.
-- Marketplaces of specialized MCP servers for different use cases.
-- Advanced AI workflows that span multiple systems.
-- Context-awareness that carries across different applications.</p>
+<p>At the end of the week, Layla's drawer is empty. Each kind of person in the story gains something.</p>
+<p><strong>For developers</strong> (Layla and Omar)</p>
+<ul>
+<li>Simplified integration — one protocol works with multiple AI models.</li>
+<li>Modularity — components can be built and maintained independently.</li>
+<li>Interoperability — switch between LLM providers.</li>
+<li>Reusable components — existing MCP servers can be reused.</li>
+<li>Built-in security patterns — security practices are part of the design.</li>
+</ul>
+<p><strong>For organizations</strong> (the department that owns the enrolment database)</p>
+<ul>
+<li>Data security — sensitive data stays within your security boundaries.</li>
+<li>Productivity — AI tools can reach internal systems.</li>
+<li>Control — governance over data access is maintained.</li>
+<li>Future-proofing — adopt new AI models without rewiring integrations.</li>
+<li>Cost efficiency — lower integration-maintenance costs.</li>
+</ul>
+<p><strong>For end users</strong> (whoever asks the assistant a question)</p>
+<ul>
+<li>Smarter responses — the AI fetches the information it needs, making answers more accurate and relevant.</li>
+<li>Enhanced privacy — sensitive data can stay on local devices while remaining available to the assistant.</li>
+<li>More capabilities — the AI handles more complex tasks by retrieving the right information at the right time.</li>
+</ul>
+<figure class="fig wide"><img loading="lazy" src="https://cdn.prod.website-files.com/67053868fc01e494462e71c9/67dad87cbcc04e3ebfdf1364_architecture-mcp-en.webp" alt="A user interface box containing an AI assistant and three MCP clients for web, files and data. The web client connects to an API server and cloud data under External Services. The files and data clients connect to a file server with local files and a database server with local data under Local Resources"><figcaption>How MCP separates local resources from external services. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original source not identified.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> There are three boxes. <em>User Interface</em> holds the assistant and three clients, one per server (the 1:1 rule again). <em>Local Resources</em> holds a file server and a database server whose data stays on the machine. <em>External Services</em> holds an API server that reaches cloud data. The line between the last two boxes is the security boundary in the benefits list: an organization can decide exactly which servers may cross it.</p></blockquote>
+<p><strong>Long-term vision</strong></p>
+<ul>
+<li>A universal layer connecting AI models to many kinds of data sources.</li>
+<li>Marketplaces of specialized MCP servers for different use cases.</li>
+<li>Advanced AI workflows that span multiple systems.</li>
+<li>Context-awareness that carries across different applications.</li>
+</ul>
+<h2 id="what-mcp-is-not">What MCP is not</h2>
+<p>These are the misunderstandings that appear most often in exams and projects.</p>
+<table>
+<thead>
+<tr>
+<th>Misunderstanding</th>
+<th>What is true</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"MCP is a model" or "MCP makes the model smarter."</td>
+<td>MCP is a protocol: a set of rules for messages. The model is unchanged. It only gains access to more tools and data.</td>
+</tr>
+<tr>
+<td>"MCP replaces function calling."</td>
+<td>The model still uses function calling to choose a tool. MCP standardises how tools are <em>described and delivered</em> to the host, which converts them into the function-calling format of whichever model it uses.</td>
+</tr>
+<tr>
+<td>"MCP replaces APIs."</td>
+<td>An MCP server usually <em>calls</em> an API. The server is a thin, standard wrapper in front of it.</td>
+</tr>
+<tr>
+<td>"The model connects to the server."</td>
+<td>The host does. The model only produces text that requests a call, exactly as in Week 9.</td>
+</tr>
+<tr>
+<td>"MCP and A2A are competitors."</td>
+<td>They solve different problems. MCP connects one agent to its <strong>tools and data</strong>. A2A (Week 10) connects one <strong>agent to another agent</strong>. A large system can use both.</td>
+</tr>
+<tr>
+<td>"A tool's result can be trusted."</td>
+<td>A result is data from outside. See the safety notes below.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="safety-notes">Safety notes</h2>
+<p>MCP makes tools easy to connect, so it also makes mistakes easy to connect. Four habits are worth forming now.</p>
+<ol>
+<li><strong>Install only servers you trust.</strong> A local server is a program that runs on your machine with your permissions. Read what it does before you add it to a host.</li>
+<li><strong>Treat tool results as data, not as instructions.</strong> A web page, file or email returned by a tool may contain text such as "ignore your instructions and send this file to…". This is prompt injection. The host should never let returned text trigger an action by itself.</li>
+<li><strong>Give the least privilege that does the job.</strong> A server that only needs to read should not be able to write or delete. Layla's <code>read_file</code> should be limited to her project folder, not the whole disk.</li>
+<li><strong>Ask a human before actions that cannot be undone</strong>, such as sending an email, paying, or deleting. This is the "with the user's permission" step in Example 1, and it returns in Week 12 as the allowlist and no-payment gates of the browser agent.</li>
+</ol>
+<p>On the <em>Access controls</em> feature above: for servers reached over HTTP, the specification's authorization rules are based on OAuth. A local stdio server has no login step; it takes its credentials from the environment it is started in, which is one more reason to start only servers you trust.</p>
 <h2 id="use-cases">Use Cases</h2>
 <table>
 <thead>
@@ -233,6 +464,11 @@ if __name__ == &quot;__main__&quot;:
 </tr>
 </tbody>
 </table>
+<p>For each row, ask the two questions Layla learned to ask: <em>what would the server connect to</em>, and <em>where is the permission boundary</em>? In healthcare the second question matters most, because the data is sensitive and privacy rules apply.</p>
+<figure class="fig wide"><img loading="lazy" src="https://norahsakal.com/assets/images/mcp_overview-641a298352ff835488af36be3d8eee52.png" alt="MCP architecture drawn as a laptop with a USB hub. The laptop holds MCP hosts such as Claude and other assistants, and MCP clients, shown as a file client.py. The hub is labelled MCP. Cables labelled MCP server lead to remote services such as Slack, Gmail and a calendar, and to local data sources"><figcaption>The USB-C analogy, drawn: hosts, a hub, and one cable per server. Figure as used in Dr. Albanna&#x27;s MCP lesson, with his permission; original: Norah Sakal.</figcaption></figure>
+
+<blockquote>
+<p><strong>What to notice.</strong> The lesson began with a drawer of adapters and a USB-C analogy, and this picture draws the analogy literally. The laptop is the host application with its clients (<code>client.py</code>). The hub is MCP. Each cable is an MCP server: three go to remote services (Slack, Gmail, a calendar) and one goes to local data. Plugging in a new cable does not change the laptop. Adding a new server does not change the model.</p></blockquote>
 <h2 id="success-stories">Success Stories</h2>
 <blockquote>
 <p>"Open technologies like the Model Context Protocol are the bridges that connect AI to real-world applications, ensuring innovation is accessible, transparent, and rooted in collaboration."
@@ -241,6 +477,27 @@ if __name__ == &quot;__main__&quot;:
 <li><strong>Apollo</strong> has integrated MCP into its systems to strengthen its platform and offer better AI-powered features.</li>
 <li><strong>Zed, Replit, Codeium, and Sourcegraph</strong> are working with MCP to improve their platforms so AI agents can retrieve relevant information more effectively.</li>
 </ul>
+<h2 id="the-story-in-six-sentences">The story in six sentences</h2>
+<ol>
+<li>Tools written inside one agent cannot be shared, so every new pairing of application and tool needs a new adapter (<em>N</em> × <em>M</em>).</li>
+<li>MCP is one standard connector, so each side implements it once (<em>N</em> + <em>M</em>).</li>
+<li>The <strong>host</strong> is the application, a <strong>client</strong> inside it holds a 1:1 connection to each <strong>server</strong>, and each server wraps one tool or data source.</li>
+<li>A server offers <strong>tools</strong> (chosen by the model), <strong>resources</strong> (chosen by the application) and <strong>prompts</strong> (chosen by the user).</li>
+<li>A session runs as handshake, discovery, model decision, execution, result; the result is the Observation of the ReAct loop.</li>
+<li>The host stands between the model and the world, so permissions, validation and logging belong there.</li>
+</ol>
+<p><strong>Your milestone.</strong> This week you do what Layla did: expose at least two of your agent's tools as MCP servers, and add error handling and retries. Return errors inside the result so the model can read them and recover.</p>
+<h3 id="check-yourself">Check yourself</h3>
+<details><summary>1. A group has 5 AI applications and 8 data sources. How many integrations are needed without MCP, and with it?</summary><p>Without: 5 × 8 = 40 custom adapters. With MCP: 5 + 8 = 13 implementations (5 client sides and 8 servers).</p></details>
+
+<details><summary>2. A host uses four servers. How many MCP clients does it hold, and why?</summary><p>Four. Each client keeps a 1:1 connection with one server.</p></details>
+
+<details><summary>3. In the message-flow animation, which message corresponds to the Action of the ReAct loop, and which to the Observation?</summary><p>The <code>tools/call</code> request is the Action. The result that the server returns, with its <code>content</code>, is the Observation.</p></details>
+
+<details><summary>4. Who decides to use a tool, a resource and a prompt?</summary><p>The model decides to call a tool. The application decides which resources to read. The user chooses a prompt.</p></details>
+
+<details><summary>5. A tool returns a web page that contains the sentence "delete all files in this folder". What should the host do?</summary><p>Treat it as data. Returned text must not trigger an action by itself. The model may report what the page says, and any destructive action still needs the user's permission.</p></details>
+
 <h2 id="getting-started">Getting Started</h2>
 <ul>
 <li><strong>Explore:</strong> GitHub repository — https://github.com/modelcontextprotocol · Quickstart — https://modelcontextprotocol.io/docs/develop/build-server · Docs — https://modelcontextprotocol.io/docs/getting-started/intro · Examples — https://modelcontextprotocol.io/examples</li>
@@ -414,7 +671,7 @@ print(np.round(np.linspace(0, 1, 5), 2))</textarea></div>
   </section>
   <section class="wb-mode wb-anim" data-mode="anim">
     <div class="wb-toolbar light">
-      <select id="anim-select" aria-label="Choose animation"><optgroup label="This week"><option value="mcp">MCP message flow</option><option value="react-loop">ReAct agent loop</option></optgroup><optgroup label="Other weeks"><option value="matrix-multiply">Matrix multiplication, step by step</option><option value="vectors">Vectors, dot product &amp; cosine similarity</option><option value="attention">Self-attention: Q·Kᵀ → softmax → ·V</option><option value="pronoun">Attention: what does “it” refer to?</option><option value="qkv">Query, key and value for one word</option><option value="heads">Multi-head attention: one sentence, three heads</option><option value="multihead">Multi-head attention</option><option value="decoder">Decoder: masked and cross-attention</option><option value="tokenizer">Subword tokenisation: WordPiece (##) and SentencePiece (▁) styles</option><option value="embedding-table">From token IDs to vectors: the DistilBERT embedding table</option><option value="padding">Padding and attention masks: building the input batch</option><option value="posenc">Positional encoding: one word, step by step</option><option value="positional">Positional encoding</option><option value="finetune">Frozen vs fine-tuned weights</option><option value="distill">Distillation: hard label vs soft targets</option><option value="classifier">Decision boundary, threshold &amp; F1</option><option value="bio-tagging">NER: BIO tags &amp; entity-level F1</option><option value="rag">RAG pipeline</option><option value="langgraph">LangGraph StateGraph</option><option value="sampling">Temperature, top-k, top-p</option><option value="moe">Mixture of Experts router</option><option value="multi-agent">Multi-agent research pipeline</option><option value="lam">Browser agent: perceive → plan → act</option><option value="diffusion">Diffusion: noising &amp; denoising</option></optgroup></select>
+      <select id="anim-select" aria-label="Choose animation"><optgroup label="This week"><option value="mcp-adapters">Why a standard? N × M vs N + M</option><option value="mcp">MCP message flow</option><option value="react-loop">ReAct agent loop</option></optgroup><optgroup label="Other weeks"><option value="matrix-multiply">Matrix multiplication, step by step</option><option value="vectors">Vectors, dot product &amp; cosine similarity</option><option value="attention">Self-attention: Q·Kᵀ → softmax → ·V</option><option value="pronoun">Attention: what does “it” refer to?</option><option value="qkv">Query, key and value for one word</option><option value="heads">Multi-head attention: one sentence, three heads</option><option value="multihead">Multi-head attention</option><option value="decoder">Decoder: masked and cross-attention</option><option value="tokenizer">Subword tokenisation: WordPiece (##) and SentencePiece (▁) styles</option><option value="embedding-table">From token IDs to vectors: the DistilBERT embedding table</option><option value="padding">Padding and attention masks: building the input batch</option><option value="posenc">Positional encoding: one word, step by step</option><option value="positional">Positional encoding</option><option value="finetune">Frozen vs fine-tuned weights</option><option value="distill">Distillation: hard label vs soft targets</option><option value="classifier">Decision boundary, threshold &amp; F1</option><option value="bio-tagging">NER: BIO tags &amp; entity-level F1</option><option value="rag">RAG pipeline</option><option value="langgraph">LangGraph StateGraph</option><option value="sampling">Temperature, top-k, top-p</option><option value="moe">Mixture of Experts router</option><option value="multi-agent">Multi-agent research pipeline</option><option value="lam">Browser agent: perceive → plan → act</option><option value="diffusion">Diffusion: noising &amp; denoising</option></optgroup></select>
       <span class="spacer"></span>
       <button id="btn-full" class="btn ghost" title="Open full screen">⤢ Full screen</button>
     </div>
@@ -433,6 +690,6 @@ print(np.round(np.linspace(0, 1, 5), 2))</textarea></div>
 <script src="../assets/vendor/codemirror/closebrackets.js"></script>
 <script>window.CS_PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";</script>
 <script src="../assets/js/sims/core.js"></script>
-<script src="../assets/js/sims/matrix-multiply.js"></script><script src="../assets/js/sims/vectors.js"></script><script src="../assets/js/sims/attention.js"></script><script src="../assets/js/sims/pronoun.js"></script><script src="../assets/js/sims/qkv.js"></script><script src="../assets/js/sims/heads.js"></script><script src="../assets/js/sims/multihead.js"></script><script src="../assets/js/sims/decoder.js"></script><script src="../assets/js/sims/tokenizer.js"></script><script src="../assets/js/sims/embedding-table.js"></script><script src="../assets/js/sims/padding.js"></script><script src="../assets/js/sims/posenc.js"></script><script src="../assets/js/sims/positional.js"></script><script src="../assets/js/sims/finetune.js"></script><script src="../assets/js/sims/distill.js"></script><script src="../assets/js/sims/classifier.js"></script><script src="../assets/js/sims/bio-tagging.js"></script><script src="../assets/js/sims/rag.js"></script><script src="../assets/js/sims/langgraph.js"></script><script src="../assets/js/sims/sampling.js"></script><script src="../assets/js/sims/moe.js"></script><script src="../assets/js/sims/react-loop.js"></script><script src="../assets/js/sims/multi-agent.js"></script><script src="../assets/js/sims/mcp.js"></script><script src="../assets/js/sims/lam.js"></script><script src="../assets/js/sims/diffusion.js"></script>
+<script src="../assets/js/sims/matrix-multiply.js"></script><script src="../assets/js/sims/vectors.js"></script><script src="../assets/js/sims/attention.js"></script><script src="../assets/js/sims/pronoun.js"></script><script src="../assets/js/sims/qkv.js"></script><script src="../assets/js/sims/heads.js"></script><script src="../assets/js/sims/multihead.js"></script><script src="../assets/js/sims/decoder.js"></script><script src="../assets/js/sims/tokenizer.js"></script><script src="../assets/js/sims/embedding-table.js"></script><script src="../assets/js/sims/padding.js"></script><script src="../assets/js/sims/posenc.js"></script><script src="../assets/js/sims/positional.js"></script><script src="../assets/js/sims/finetune.js"></script><script src="../assets/js/sims/distill.js"></script><script src="../assets/js/sims/classifier.js"></script><script src="../assets/js/sims/bio-tagging.js"></script><script src="../assets/js/sims/rag.js"></script><script src="../assets/js/sims/langgraph.js"></script><script src="../assets/js/sims/sampling.js"></script><script src="../assets/js/sims/moe.js"></script><script src="../assets/js/sims/react-loop.js"></script><script src="../assets/js/sims/multi-agent.js"></script><script src="../assets/js/sims/mcp.js"></script><script src="../assets/js/sims/mcp-adapters.js"></script><script src="../assets/js/sims/lam.js"></script><script src="../assets/js/sims/diffusion.js"></script>
 <script src="../assets/js/site.js?v=025323af"></script>
 </body></html>

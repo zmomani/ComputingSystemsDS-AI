@@ -39,6 +39,7 @@ Every week also has a **Try it yourself** section with browser-runnable examples
 | 7 | Mixture of Experts | Gate softmax → top-k experts; load balance; active-parameter share |
 | 9, 10, 11, 12 | ReAct loop | Thought → Action → Observation on a growing scratchpad, incl. tool errors |
 | 5, 10, 14, 15 | Multi-agent pipeline | The course project: six agents, human checkpoint, Writer–Critic loop |
+| 11 | Why a standard? | N applications × M sources as custom adapters against N + M with MCP; sliders and a toggle |
 | 11 | MCP message flow | Host/client/server sequence diagram with JSON-RPC messages |
 | 12 | Browser agent (LAM) | Perceive → plan → act with allowlist and no-payment gates |
 | 13 | Diffusion | Forward noising under a β schedule; reverse denoising step by step |
