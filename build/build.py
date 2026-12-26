@@ -71,7 +71,7 @@ WEEKS = [
   dict(n=11, slug='week11-mcp', title='Model Context Protocol (MCP)', ilo='K2, P2',
        topics='MCP architecture, resources, tools, prompts, building MCP servers',
        milestone='Expose agent tools as MCP servers (at least 2), add error handling and retries. Checkpoint 2: demo with peer feedback',
-       files=['week11-mcp.md'], sims=['mcp', 'react-loop']),
+       files=['week11-mcp.md'], sims=['mcp-adapters', 'mcp', 'react-loop']),
   dict(n=12, slug='week12-lams', title='Large Action Models (LAMs)', ilo='K2, P2, T1', soon=True,
        topics='LAMs, function calling, GUI understanding, browser automation, safety',
        milestone='Browser Agent using Playwright or Selenium with URL allowlists, timeouts and no login or payment actions; extract data from 3+ sites',
@@ -123,10 +123,11 @@ SIMS = {
   'react-loop': ('ReAct agent loop', 'Agents', 'Thought → Action → Observation on a growing scratchpad, including a tool error.'),
   'multi-agent': ('Multi-agent research pipeline', 'Multi-agent', 'The course project: six agents, a human checkpoint and a Writer–Critic loop.'),
   'mcp': ('MCP message flow', 'MCP', 'Sequence diagram of host, client, server and JSON-RPC messages for one tool call.'),
+  'mcp-adapters': ('Why a standard? N × M vs N + M', 'MCP', 'Set the number of AI applications and data sources, then compare custom adapters with one shared protocol.'),
   'lam': ('Browser agent: perceive → plan → act', 'LAMs', 'A mock browsing task with allowlist and no-payment gates.'),
   'diffusion': ('Diffusion: noising & denoising', 'Diffusion', 'Scrub t under a β schedule, read ᾱ_t and SNR, then denoise step by step.'),
 }
-SIM_FILES = ['matrix-multiply', 'vectors', 'attention', 'pronoun', 'qkv', 'heads', 'multihead', 'decoder', 'tokenizer', 'embedding-table', 'padding', 'posenc', 'positional', 'finetune', 'distill', 'classifier', 'bio-tagging', 'rag', 'langgraph', 'sampling', 'moe', 'react-loop', 'multi-agent', 'mcp', 'lam', 'diffusion']
+SIM_FILES = ['matrix-multiply', 'vectors', 'attention', 'pronoun', 'qkv', 'heads', 'multihead', 'decoder', 'tokenizer', 'embedding-table', 'padding', 'posenc', 'positional', 'finetune', 'distill', 'classifier', 'bio-tagging', 'rag', 'langgraph', 'sampling', 'moe', 'react-loop', 'multi-agent', 'mcp', 'mcp-adapters', 'lam', 'diffusion']
 
 
 # ---------------------------------------------------------------- runnability
